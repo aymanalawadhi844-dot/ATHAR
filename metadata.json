@@ -1,0 +1,6 @@
+{
+  "name": "أثر | ATHAR — سلطان الطيب للعطور والبخور",
+  "description": "متجر أثر | ATHAR للعطور والبخور الفاخرة يُصاغ عند الطلب، مع خدمة صمّم عطرك الخاص واستشارة أبو لبيب عبر واتساب.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
