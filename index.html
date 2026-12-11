@@ -405,6 +405,106 @@
       margin-top: 2px;
     }
 
+    .btn-amber-edit {
+      background: linear-gradient(135deg, rgba(212, 163, 89, 0.2), rgba(212, 163, 89, 0.08));
+      color: var(--accent-gold-strong);
+      border: 1px solid rgba(212, 163, 89, 0.48);
+    }
+
+    .btn-amber-edit:hover {
+      background: linear-gradient(135deg, rgba(212, 163, 89, 0.3), rgba(212, 163, 89, 0.14));
+      border-color: var(--accent-gold);
+    }
+
+    .note-tag-section {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 14px;
+    }
+
+    .note-tag-head {
+      font-family: 'Amiri', Georgia, serif;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .note-tag-count {
+      font-family: 'Tajawal', sans-serif;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .note-chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      min-height: 36px;
+    }
+
+    .note-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 4px 12px 4px 6px;
+      border-radius: 999px;
+      background: rgba(212, 163, 89, 0.12);
+      border: 1px solid rgba(212, 163, 89, 0.38);
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    .note-chip-del {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+      line-height: 1;
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+
+    .note-chip-del:hover {
+      background: rgba(248, 113, 113, 0.28);
+      color: #fecaca;
+    }
+
+    .note-add-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .note-add-row .input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .slide-img-preview {
+      width: 68px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid rgba(212, 163, 89, 0.45);
+      background: var(--bg-void);
+      flex-shrink: 0;
+    }
+
     .icon-btn {
       position: relative;
       display: inline-flex;
@@ -2989,8 +3089,8 @@
             { label: '100 مل', extraPrice: 120 }
           ],
           concentrations: [
-            { label: 'أو دو بارفان (22%)', extraPrice: 0 },
-            { label: 'إكستريت دي بارفان (35%)', extraPrice: 90 }
+            { label: 'أو دو بارفان · ثبات متوازن (22%)', extraPrice: 0 },
+            { label: 'إكستريت فاخر · تركيز عالي (35%)', extraPrice: 90 }
           ],
           basePrice: 240
         },
@@ -3075,6 +3175,60 @@
         });
       }
 
+      function upgradeCustomizer(cObj) {
+        var merged = Object.assign({}, clone(DEFAULT_DATA.customizer), cObj || {});
+        if (Array.isArray(merged.concentrations)) {
+          merged.concentrations = merged.concentrations.map(function (cn) {
+            if (cn && cn.label === 'أو دو بارفان (22%)') return Object.assign({}, cn, { label: 'أو دو بارفان · ثبات متوازن (22%)' });
+            if (cn && cn.label === 'إكستريت دي بارفان (35%)') return Object.assign({}, cn, { label: 'إكستريت فاخر · تركيز عالي (35%)' });
+            return cn;
+          });
+        }
+        return merged;
+      }
+
+      function compressUploadedImage(file, maxDim, callback, quality) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var rawDataUrl = String(reader.result || '');
+          if (!rawDataUrl || rawDataUrl.indexOf('data:image/svg') === 0) {
+            callback(rawDataUrl);
+            return;
+          }
+          var img = new Image();
+          img.onload = function () {
+            try {
+              var w = img.naturalWidth || img.width;
+              var h = img.naturalHeight || img.height;
+              var limit = maxDim || 1000;
+              var q = typeof quality === 'number' ? quality : 0.82;
+              if (w > limit || h > limit) {
+                if (w >= h) {
+                  h = Math.round((h * limit) / w);
+                  w = limit;
+                } else {
+                  w = Math.round((w * limit) / h);
+                  h = limit;
+                }
+              }
+              var canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              var ctx = canvas.getContext('2d');
+              if (!ctx) { callback(rawDataUrl); return; }
+              ctx.drawImage(img, 0, 0, w, h);
+              callback(canvas.toDataURL('image/jpeg', q));
+            } catch (err) {
+              callback(rawDataUrl);
+            }
+          };
+          img.onerror = function () { callback(rawDataUrl); };
+          img.src = rawDataUrl;
+        };
+        reader.onerror = function () { callback(''); };
+        reader.readAsDataURL(file);
+      }
+
       function loadState() {
         try {
           var raw = localStorage.getItem(STORAGE_KEY);
@@ -3091,7 +3245,7 @@
               heroSlides: clone(DEFAULT_DATA.heroSlides),
               categories: Array.isArray(oldParsed.categories) && oldParsed.categories.length ? oldParsed.categories : clone(DEFAULT_DATA.categories),
               products: clone(DEFAULT_DATA.products).concat(healImages(extraProducts, DEFAULT_DATA.products, BUILTIN_IMAGES.royalOud)),
-              customizer: Object.assign({}, DEFAULT_DATA.customizer, oldParsed.customizer || {}),
+              customizer: upgradeCustomizer(oldParsed.customizer),
               cities: Array.isArray(oldParsed.cities) && oldParsed.cities.length ? oldParsed.cities : clone(DEFAULT_DATA.cities),
               coupons: Array.isArray(oldParsed.coupons) ? oldParsed.coupons : clone(DEFAULT_DATA.coupons),
               reviews: Array.isArray(oldParsed.reviews) ? oldParsed.reviews : clone(DEFAULT_DATA.reviews),
@@ -3105,7 +3259,7 @@
             heroSlides: Array.isArray(parsed.heroSlides) && parsed.heroSlides.length ? healImages(parsed.heroSlides, DEFAULT_DATA.heroSlides, BUILTIN_IMAGES.royalOud) : clone(DEFAULT_DATA.heroSlides),
             categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : clone(DEFAULT_DATA.categories),
             products: Array.isArray(parsed.products) ? healImages(parsed.products, DEFAULT_DATA.products, BUILTIN_IMAGES.royalOud) : clone(DEFAULT_DATA.products),
-            customizer: Object.assign({}, DEFAULT_DATA.customizer, parsed.customizer || {}),
+            customizer: upgradeCustomizer(parsed.customizer),
             cities: Array.isArray(parsed.cities) && parsed.cities.length ? parsed.cities : clone(DEFAULT_DATA.cities),
             coupons: Array.isArray(parsed.coupons) ? parsed.coupons : clone(DEFAULT_DATA.coupons),
             reviews: Array.isArray(parsed.reviews) ? parsed.reviews : clone(DEFAULT_DATA.reviews),
@@ -3137,6 +3291,7 @@
       var heroTimer = null;
       var adminTab = 'products';
       var editingProductId = null;
+      var editingSlideIndex = null;
 
       var customState = {
         top: store.customizer.topNotes[0] || '',
@@ -4171,7 +4326,19 @@
               '<div class="field-group"><label class="field-label">السعر الحالي (ر.س)</label><input type="number" class="input tabular-nums" id="ap-price" value="' + escapeHtml(p.price) + '" /></div>' +
               '<div class="field-group"><label class="field-label">السعر قبل الخصم (اتركه 0 إذا لا يوجد خصم)</label><input type="number" class="input tabular-nums" id="ap-old" value="' + escapeHtml(p.oldPrice || 0) + '" /></div>' +
               '<div class="field-group"><label class="field-label">الحجم والنوع</label><input class="input" id="ap-size" value="' + escapeHtml(p.size) + '" placeholder="مثال: 100 مل · أو دو بارفان" /></div>' +
-              '<div class="field-group"><label class="field-label">رابط الصورة</label><input class="input" id="ap-img" value="' + escapeHtml(p.image) + '" dir="ltr" style="text-align:right;" /></div>' +
+              '<div class="field-group">' +
+                '<label class="field-label" for="ap-img">رابط الصورة</label>' +
+                '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+                  '<img id="ap-img-preview" src="' + escapeHtml(p.image) + '" alt="معاينة صورة العطر" style="width:44px;height:44px;border-radius:8px;object-fit:cover;border:1px solid rgba(212,163,89,0.45);background:var(--bg-void);flex-shrink:0;" ' + imgFallbackAttr() + ' />' +
+                  '<input class="input" id="ap-img" value="' + escapeHtml(p.image) + '" dir="ltr" style="flex:1;min-width:150px;text-align:right;" />' +
+                  '<label class="btn btn-install-pwa btn-sm" style="cursor:pointer;">' +
+                    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>' +
+                    '<span>رفع صورة من الجهاز</span>' +
+                    '<input type="file" id="ap-img-file" accept="image/*" style="display:none;" />' +
+                  '</label>' +
+                '</div>' +
+                '<div id="ap-img-status" style="font-size:0.8rem;color:var(--accent-teal);margin-top:6px;min-height:18px;"></div>' +
+              '</div>' +
             '</div>' +
             '<div style="margin-bottom:12px;">' +
               '<div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:6px;">أو اختر من مكتبة صور الدار الفاخرة:</div>' +
@@ -4215,11 +4382,46 @@
             }).join('') +
           '</div>';
 
+        var apImgInput = document.getElementById('ap-img');
+        var apImgPreview = document.getElementById('ap-img-preview');
+        var apImgFile = document.getElementById('ap-img-file');
+        var apImgStatus = document.getElementById('ap-img-status');
+
+        if (apImgInput && apImgPreview) {
+          apImgInput.addEventListener('input', function () {
+            apImgPreview.src = apImgInput.value.trim() || BUILTIN_IMAGES.royalOud;
+            if (apImgStatus) apImgStatus.textContent = '';
+          });
+        }
+
+        if (apImgFile) {
+          apImgFile.addEventListener('change', function (e) {
+            var file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (apImgStatus) apImgStatus.textContent = 'جارٍ تجهيز الصورة وضغطها...';
+            compressUploadedImage(file, 1000, function (dataUri) {
+              if (!dataUri) {
+                if (apImgStatus) apImgStatus.textContent = '';
+                showToast('تعذر قراءة الصورة المختارة');
+                return;
+              }
+              if (apImgInput) apImgInput.value = dataUri;
+              if (apImgPreview) apImgPreview.src = dataUri;
+              if (apImgStatus) apImgStatus.textContent = '✓ تم رفع الصورة وضغطها وتعبئة الرابط تلقائياً';
+              body.querySelectorAll('.js-pick-ap-img').forEach(function (b) {
+                b.style.borderColor = 'var(--border-subtle)';
+              });
+              showToast('تم رفع صورة العطر بنجاح');
+            }, 0.82);
+          });
+        }
+
         body.querySelectorAll('.js-pick-ap-img').forEach(function (btn) {
           btn.addEventListener('click', function () {
             var src = btn.getAttribute('data-src');
-            var inp = document.getElementById('ap-img');
-            if (inp) inp.value = src;
+            if (apImgInput) apImgInput.value = src;
+            if (apImgPreview) apImgPreview.src = src;
+            if (apImgStatus) apImgStatus.textContent = '';
             body.querySelectorAll('.js-pick-ap-img').forEach(function (b) {
               b.style.borderColor = b === btn ? 'var(--accent-gold)' : 'var(--border-subtle)';
             });
@@ -4322,26 +4524,39 @@
 
       function renderAdminCustomizer(body) {
         var c = store.customizer;
+        var draftNotes = {
+          topNotes: (c.topNotes || []).slice(),
+          heartNotes: (c.heartNotes || []).slice(),
+          baseNotes: (c.baseNotes || []).slice()
+        };
+
+        var noteGroups = [
+          { key: 'topNotes', title: 'المكونات الافتتاحية · القمة العطرية', placeholder: 'أضف نوتة افتتاحية جديدة (مثال: برغموت، هيل)...' },
+          { key: 'heartNotes', title: 'قلب العطر · المكونات الوسطى', placeholder: 'أضف نوتة للقلب العطري (مثال: ورد طائفي، عنبر)...' },
+          { key: 'baseNotes', title: 'قاعدة العطر · الثبات والعمق', placeholder: 'أضف نوتة للقاعدة (مثال: عود كمبودي، مسك)...' }
+        ];
+
         body.innerHTML =
           '<div class="surface-card" style="margin-bottom:18px;">' +
             '<h4 style="font-size:1.2rem;margin-bottom:6px;">السعر الأساسي والنوتات العطرية</h4>' +
             '<p class="field-hint" style="margin-bottom:14px;">السعر الأساسي (' + formatNumber(c.basePrice) + ' ر.س) هو نقطة البداية قبل إضافة تكلفة الحجم أو التركيز الأعلى.</p>' +
-            '<div class="field-group" style="margin-bottom:14px;">' +
-              '<label class="field-label">السعر الأساسي للتصميم (ر.س)</label>' +
+            '<div class="field-group" style="margin-bottom:16px;">' +
+              '<label class="field-label" for="ac-base-price">السعر الأساسي للتصميم (ر.س)</label>' +
               '<input type="number" class="input tabular-nums" id="ac-base-price" value="' + escapeHtml(c.basePrice) + '" />' +
             '</div>' +
-            '<div class="field-group" style="margin-bottom:14px;">' +
-              '<label class="field-label">نوتات القمة (افصل بين كل نوتة وأخرى بفاصلة ،)</label>' +
-              '<input class="input" id="ac-top" value="' + escapeHtml(c.topNotes.join('، ')) + '" />' +
-            '</div>' +
-            '<div class="field-group" style="margin-bottom:14px;">' +
-              '<label class="field-label">نوتات القلب (افصل بين كل نوتة وأخرى بفاصلة ،)</label>' +
-              '<input class="input" id="ac-heart" value="' + escapeHtml(c.heartNotes.join('، ')) + '" />' +
-            '</div>' +
-            '<div class="field-group" style="margin-bottom:16px;">' +
-              '<label class="field-label">نوتات القاعدة (افصل بين كل نوتة وأخرى بفاصلة ،)</label>' +
-              '<input class="input" id="ac-base" value="' + escapeHtml(c.baseNotes.join('، ')) + '" />' +
-            '</div>' +
+            noteGroups.map(function (grp) {
+              return '<div class="note-tag-section">' +
+                '<div class="note-tag-head">' +
+                  '<span>' + escapeHtml(grp.title) + '</span>' +
+                  '<span class="note-tag-count tabular-nums" id="count-' + grp.key + '"></span>' +
+                '</div>' +
+                '<div class="note-chips-wrap" id="chips-' + grp.key + '"></div>' +
+                '<div class="note-add-row">' +
+                  '<input type="text" class="input" id="input-' + grp.key + '" placeholder="' + escapeHtml(grp.placeholder) + '" />' +
+                  '<button type="button" class="btn btn-teal btn-sm" id="add-btn-' + grp.key + '">+ إضافة</button>' +
+                '</div>' +
+              '</div>';
+            }).join('') +
             '<button type="button" class="btn btn-primary" id="ac-save-notes-btn">حفظ السعر الأساسي والنوتات</button>' +
           '</div>' +
 
@@ -4383,17 +4598,83 @@
             '</div>' +
           '</div>';
 
+        function renderNoteChips(key) {
+          var wrap = document.getElementById('chips-' + key);
+          var countEl = document.getElementById('count-' + key);
+          if (!wrap) return;
+          var list = draftNotes[key] || [];
+          if (countEl) countEl.textContent = formatNumber(list.length) + ' مكونات';
+          if (!list.length) {
+            wrap.innerHTML = '<span style="font-size:0.84rem;color:var(--text-muted);">لا توجد مكونات حالياً — أضف مكوناً أدناه</span>';
+            return;
+          }
+          wrap.innerHTML = list.map(function (note, idx) {
+            return '<span class="note-chip">' +
+              '<span>' + escapeHtml(note) + '</span>' +
+              '<button type="button" class="note-chip-del" data-note-group="' + key + '" data-note-idx="' + idx + '" aria-label="إزالة ' + escapeHtml(note) + '">×</button>' +
+            '</span>';
+          }).join('');
+
+          wrap.querySelectorAll('.note-chip-del').forEach(function (delBtn) {
+            delBtn.addEventListener('click', function () {
+              var grpKey = delBtn.getAttribute('data-note-group');
+              var idx = Number(delBtn.getAttribute('data-note-idx'));
+              if (draftNotes[grpKey].length <= 1) {
+                showToast('يفضل بقاء مكون واحد على الأقل في كل طبقة عطرية');
+                return;
+              }
+              draftNotes[grpKey].splice(idx, 1);
+              renderNoteChips(grpKey);
+            });
+          });
+        }
+
+        function addNoteFromInput(key) {
+          var inp = document.getElementById('input-' + key);
+          if (!inp) return;
+          var val = inp.value.trim();
+          if (!val) return;
+          if (draftNotes[key].indexOf(val) !== -1) {
+            showToast('هذا المكون مضاف بالفعل');
+            inp.value = '';
+            return;
+          }
+          draftNotes[key].push(val);
+          inp.value = '';
+          renderNoteChips(key);
+        }
+
+        noteGroups.forEach(function (grp) {
+          renderNoteChips(grp.key);
+          var addBtn = document.getElementById('add-btn-' + grp.key);
+          var inp = document.getElementById('input-' + grp.key);
+          if (addBtn) {
+            addBtn.addEventListener('click', function () {
+              addNoteFromInput(grp.key);
+            });
+          }
+          if (inp) {
+            inp.addEventListener('keydown', function (e) {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                addNoteFromInput(grp.key);
+              }
+            });
+          }
+        });
+
         document.getElementById('ac-save-notes-btn').addEventListener('click', function () {
-          var splitNotes = function (val) {
-            return val.split(/[,،]/).map(function (s) { return s.trim(); }).filter(Boolean);
-          };
+          noteGroups.forEach(function (grp) {
+            var inp = document.getElementById('input-' + grp.key);
+            if (inp && inp.value.trim()) addNoteFromInput(grp.key);
+          });
           store.customizer.basePrice = Number(document.getElementById('ac-base-price').value) || 240;
-          var t = splitNotes(document.getElementById('ac-top').value);
-          var h = splitNotes(document.getElementById('ac-heart').value);
-          var b = splitNotes(document.getElementById('ac-base').value);
-          if (t.length) store.customizer.topNotes = t;
-          if (h.length) store.customizer.heartNotes = h;
-          if (b.length) store.customizer.baseNotes = b;
+          if (draftNotes.topNotes.length) store.customizer.topNotes = draftNotes.topNotes.slice();
+          if (draftNotes.heartNotes.length) store.customizer.heartNotes = draftNotes.heartNotes.slice();
+          if (draftNotes.baseNotes.length) store.customizer.baseNotes = draftNotes.baseNotes.slice();
+          if (store.customizer.topNotes.indexOf(customState.top) === -1) customState.top = store.customizer.topNotes[0] || '';
+          if (store.customizer.heartNotes.indexOf(customState.heart) === -1) customState.heart = store.customizer.heartNotes[0] || '';
+          if (store.customizer.baseNotes.indexOf(customState.base) === -1) customState.base = store.customizer.baseNotes[0] || '';
           saveStore();
           renderCustomizer();
           showToast('تم حفظ السعر الأساسي والنوتات');
@@ -4445,7 +4726,7 @@
         });
 
         document.getElementById('add-cn-btn').addEventListener('click', function () {
-          store.customizer.concentrations.push({ label: 'دهن مركز نقي', extraPrice: 160 });
+          store.customizer.concentrations.push({ label: 'دهن مركز نقي · ثبات مضاعف', extraPrice: 160 });
           saveStore(); renderCustomizer(); renderAdmin();
         });
 
@@ -4603,39 +4884,87 @@
             '<button type="button" class="btn btn-primary" id="save-schedule-btn">حفظ جدول ساعات العمل</button>' +
           '</div>' +
 
-          '<div class="surface-card">' +
-            '<h4 style="margin-bottom:12px;">شرائح عارض الواجهة الرئيسية (' + formatNumber(store.heroSlides.length) + ' شرائح)</h4>' +
-            '<div class="form-grid-2" style="margin-bottom:10px;">' +
-              '<input class="input" id="hs-title" placeholder="عنوان الشريحة" />' +
-              '<input class="input" id="hs-sub" placeholder="وصف مختصر للشريحة" />' +
-            '</div>' +
-            '<div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;">' +
-              '<input class="input" id="hs-img" placeholder="رابط الصورة (أو اختر من المكتبة أدناه)" dir="ltr" style="flex:1;min-width:200px;text-align:right;" />' +
-              '<button type="button" class="btn btn-teal btn-sm" id="add-slide-btn">إضافة شريحة</button>' +
-            '</div>' +
-            '<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px;">' +
-              PRESET_GALLERY.map(function (g) {
-                return '<button type="button" class="js-pick-hs-img" data-src="' + escapeHtml(g.src) + '" title="' + escapeHtml(g.label) + '" style="flex:0 0 auto;width:54px;height:40px;border-radius:7px;overflow:hidden;border:1px solid var(--border-subtle);padding:0;background:var(--bg-void);">' +
-                  '<img src="' + escapeHtml(g.src) + '" alt="' + escapeHtml(g.label) + '" style="width:100%;height:100%;object-fit:cover;" />' +
-                '</button>';
-              }).join('') +
-            '</div>' +
+          '<div class="surface-card" id="admin-hero-slides-card">' +
+            '<h4 style="margin-bottom:6px;">شرائح عرض الواجهة الرئيسية (' + formatNumber(store.heroSlides.length) + ' شرائح)</h4>' +
+            (function () {
+              var editingSlide = (editingSlideIndex !== null && store.heroSlides[editingSlideIndex]) ? store.heroSlides[editingSlideIndex] : null;
+              if (!editingSlide) editingSlideIndex = null;
+              var curImg = editingSlide ? editingSlide.image : BUILTIN_IMAGES.royalOud;
+              return '<p class="field-hint" style="margin-bottom:12px;">' + (editingSlide ? 'تعديل الشريحة الحالية: <strong style="color:var(--accent-gold);">' + escapeHtml(editingSlide.title) + '</strong>' : 'أضف شريحة جديدة أو اختر «تعديل» بجانب أي شريحة حالية.') + '</p>' +
+              '<div class="form-grid-2" style="margin-bottom:10px;">' +
+                '<input class="input" id="hs-title" value="' + escapeHtml(editingSlide ? editingSlide.title : '') + '" placeholder="عنوان الشريحة" />' +
+                '<input class="input" id="hs-sub" value="' + escapeHtml(editingSlide ? editingSlide.subtitle : '') + '" placeholder="وصف مختصر للشريحة" />' +
+              '</div>' +
+              '<div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;align-items:center;">' +
+                '<img id="hs-img-preview" class="slide-img-preview" src="' + escapeHtml(curImg) + '" alt="معاينة الصورة" ' + imgFallbackAttr() + ' />' +
+                '<input class="input" id="hs-img" value="' + escapeHtml(editingSlide ? editingSlide.image : '') + '" placeholder="رابط الصورة أو اختر من المكتبة أو ارفع من جهازك" dir="ltr" style="flex:1;min-width:190px;text-align:right;" />' +
+                '<label class="btn btn-ghost btn-sm" style="cursor:pointer;">' +
+                  '<span>رفع صورة من الجهاز</span>' +
+                  '<input type="file" id="hs-img-file" accept="image/*" style="display:none;" />' +
+                '</label>' +
+              '</div>' +
+              '<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px;">' +
+                PRESET_GALLERY.map(function (g) {
+                  var isSelected = curImg === g.src;
+                  return '<button type="button" class="js-pick-hs-img" data-src="' + escapeHtml(g.src) + '" title="' + escapeHtml(g.label) + '" style="flex:0 0 auto;width:54px;height:40px;border-radius:7px;overflow:hidden;border:2px solid ' + (isSelected ? 'var(--accent-gold)' : 'var(--border-subtle)') + ';padding:0;background:var(--bg-void);">' +
+                    '<img src="' + escapeHtml(g.src) + '" alt="' + escapeHtml(g.label) + '" style="width:100%;height:100%;object-fit:cover;" />' +
+                  '</button>';
+                }).join('') +
+              '</div>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">' +
+                '<button type="button" class="btn ' + (editingSlide ? 'btn-primary' : 'btn-teal') + ' btn-sm" id="add-slide-btn">' + (editingSlide ? 'حفظ التعديل' : 'إضافة شريحة') + '</button>' +
+                (editingSlide ? '<button type="button" class="btn btn-ghost btn-sm" id="cancel-slide-edit-btn">إلغاء</button>' : '') +
+              '</div>';
+            })() +
             store.heroSlides.map(function (sl, idx) {
               return '<div class="admin-row">' +
-                '<div style="display:flex;align-items:center;gap:10px;">' +
-                  '<img src="' + escapeHtml(sl.image) + '" alt="" style="width:56px;height:38px;border-radius:6px;object-fit:cover;" ' + imgFallbackAttr() + ' />' +
-                  '<div><strong>' + escapeHtml(sl.title) + '</strong><div style="font-size:0.8rem;color:var(--text-muted);">' + escapeHtml(sl.subtitle) + '</div></div>' +
+                '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">' +
+                  '<img src="' + escapeHtml(sl.image) + '" alt="" style="width:56px;height:38px;border-radius:6px;object-fit:cover;flex-shrink:0;" ' + imgFallbackAttr() + ' />' +
+                  '<div style="min-width:0;"><strong>' + escapeHtml(sl.title) + '</strong><div style="font-size:0.8rem;color:var(--text-muted);">' + escapeHtml(sl.subtitle) + '</div></div>' +
                 '</div>' +
-                '<button type="button" class="btn btn-danger btn-sm" data-del-slide="' + idx + '">حذف</button>' +
+                '<div style="display:flex;gap:8px;flex-shrink:0;">' +
+                  '<button type="button" class="btn btn-amber-edit btn-sm" data-edit-slide="' + idx + '">تعديل</button>' +
+                  '<button type="button" class="btn btn-danger btn-sm" data-del-slide="' + idx + '">حذف</button>' +
+                '</div>' +
               '</div>';
             }).join('') +
           '</div>';
 
+        var hsImgInput = document.getElementById('hs-img');
+        var hsImgPreview = document.getElementById('hs-img-preview');
+        var hsFileInput = document.getElementById('hs-img-file');
+
+        if (hsImgInput && hsImgPreview) {
+          hsImgInput.addEventListener('input', function () {
+            var val = hsImgInput.value.trim();
+            hsImgPreview.src = val || BUILTIN_IMAGES.royalOud;
+          });
+        }
+
+        if (hsFileInput) {
+          hsFileInput.addEventListener('change', function (e) {
+            var file = e.target.files && e.target.files[0];
+            if (!file) return;
+            compressUploadedImage(file, 960, function (dataUri) {
+              if (!dataUri) {
+                showToast('تعذر قراءة الصورة المختارة');
+                return;
+              }
+              if (hsImgInput) hsImgInput.value = dataUri;
+              if (hsImgPreview) hsImgPreview.src = dataUri;
+              body.querySelectorAll('.js-pick-hs-img').forEach(function (b) {
+                b.style.borderColor = 'var(--border-subtle)';
+              });
+              showToast('تم تحميل الصورة وضغطها بنجاح');
+            });
+          });
+        }
+
         body.querySelectorAll('.js-pick-hs-img').forEach(function (btn) {
           btn.addEventListener('click', function () {
             var src = btn.getAttribute('data-src');
-            var inp = document.getElementById('hs-img');
-            if (inp) inp.value = src;
+            if (hsImgInput) hsImgInput.value = src;
+            if (hsImgPreview) hsImgPreview.src = src;
             body.querySelectorAll('.js-pick-hs-img').forEach(function (b) {
               b.style.borderColor = b === btn ? 'var(--accent-gold)' : 'var(--border-subtle)';
             });
@@ -4679,26 +5008,67 @@
 
         document.getElementById('add-slide-btn').addEventListener('click', function () {
           var title = document.getElementById('hs-title').value.trim();
+          var subtitle = document.getElementById('hs-sub').value.trim();
           var img = document.getElementById('hs-img').value.trim() || BUILTIN_IMAGES.royalOud;
           if (!title) { showToast('يرجى كتابة عنوان الشريحة'); return; }
-          store.heroSlides.push({
-            id: 's_' + Date.now(),
-            title: title,
-            subtitle: document.getElementById('hs-sub').value.trim(),
-            image: img
+          if (editingSlideIndex !== null && store.heroSlides[editingSlideIndex]) {
+            store.heroSlides[editingSlideIndex] = Object.assign({}, store.heroSlides[editingSlideIndex], {
+              title: title,
+              subtitle: subtitle,
+              image: img
+            });
+            editingSlideIndex = null;
+            saveStore();
+            renderHeroCarousel();
+            restartHeroAutoplay();
+            renderAdmin();
+            showToast('تم حفظ تعديل الشريحة بنجاح');
+          } else {
+            store.heroSlides.push({
+              id: 's_' + Date.now(),
+              title: title,
+              subtitle: subtitle,
+              image: img
+            });
+            saveStore();
+            renderHeroCarousel();
+            restartHeroAutoplay();
+            renderAdmin();
+            showToast('تمت إضافة الشريحة للعارض');
+          }
+        });
+
+        var cancelSlideBtn = document.getElementById('cancel-slide-edit-btn');
+        if (cancelSlideBtn) {
+          cancelSlideBtn.addEventListener('click', function () {
+            editingSlideIndex = null;
+            renderAdmin();
           });
-          saveStore();
-          renderHeroCarousel();
-          renderAdmin();
-          showToast('تمت إضافة الشريحة للعارض');
+        }
+
+        body.querySelectorAll('[data-edit-slide]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            editingSlideIndex = Number(btn.getAttribute('data-edit-slide'));
+            renderAdmin();
+            var slidesCard = document.getElementById('admin-hero-slides-card');
+            if (slidesCard && slidesCard.scrollIntoView) {
+              slidesCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            var titleInp = document.getElementById('hs-title');
+            if (titleInp) titleInp.focus();
+          });
         });
 
         body.querySelectorAll('[data-del-slide]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             if (store.heroSlides.length <= 1) { showToast('يجب إبقاء شريحة واحدة على الأقل'); return; }
-            store.heroSlides.splice(Number(btn.getAttribute('data-del-slide')), 1);
+            var delIdx = Number(btn.getAttribute('data-del-slide'));
+            store.heroSlides.splice(delIdx, 1);
+            if (editingSlideIndex === delIdx) editingSlideIndex = null;
+            else if (editingSlideIndex !== null && editingSlideIndex > delIdx) editingSlideIndex--;
             saveStore();
             renderHeroCarousel();
+            restartHeroAutoplay();
             renderAdmin();
           });
         });
@@ -4744,6 +5114,7 @@
           merged.products = Array.isArray(merged.products)
             ? healImages(merged.products, DEFAULT_DATA.products, BUILTIN_IMAGES.royalOud)
             : clone(DEFAULT_DATA.products);
+          merged.customizer = upgradeCustomizer(merged.customizer);
           return merged;
         }
 
@@ -4972,16 +5343,16 @@
             theme_color: '#06090c',
             background_color: '#06090c',
             icons: [
+              { src: svgIconUri, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+              { src: svgIconUri, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' },
               { src: png192, sizes: '192x192', type: 'image/png', purpose: 'any' },
               { src: png512, sizes: '512x512', type: 'image/png', purpose: 'any' },
-              { src: pngMaskable512, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-              { src: svgIconUri, sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
+              { src: pngMaskable512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
             ]
           };
-          var manifestBlob = new Blob([JSON.stringify(manifestPayload)], { type: 'application/manifest+json' });
-          var manifestUrl = URL.createObjectURL(manifestBlob);
+          var manifestDataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestPayload));
           var manifestLink = document.getElementById('pwa-manifest-link');
-          if (manifestLink) manifestLink.setAttribute('href', manifestUrl);
+          if (manifestLink) manifestLink.setAttribute('href', manifestDataUri);
         } catch (e) {}
 
         if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
@@ -5089,26 +5460,27 @@
 
         document.querySelectorAll('.js-pwa-install-btn').forEach(function (btn) {
           btn.addEventListener('click', function () {
-            if (isInstalled) {
-              updateInstallButtonsState();
-              return;
-            }
-            if (deferredInstallPrompt) {
+            if (deferredInstallPrompt && !isInstalled) {
               var promptEv = deferredInstallPrompt;
               deferredInstallPrompt = null;
-              promptEv.prompt().then(function () {
-                return promptEv.userChoice;
-              }).then(function (choice) {
-                if (choice && choice.outcome === 'accepted') {
-                  isInstalled = true;
-                  updateInstallButtonsState();
-                  closeAllOverlays();
-                  showToast('جارٍ تثبيت تطبيق أثَر | ATHAR على جهازك...');
-                }
-              }).catch(function () {
+              try {
+                promptEv.prompt().then(function () {
+                  return promptEv.userChoice;
+                }).then(function (choice) {
+                  if (choice && choice.outcome === 'accepted') {
+                    isInstalled = true;
+                    updateInstallButtonsState();
+                    closeAllOverlays();
+                    showToast('جارٍ تثبيت تطبيق أثَر | ATHAR على جهازك...');
+                  }
+                }).catch(function () {
+                  renderInstallGuideContent();
+                  openModal('pwa-install-modal');
+                });
+              } catch (err) {
                 renderInstallGuideContent();
                 openModal('pwa-install-modal');
-              });
+              }
             } else {
               renderInstallGuideContent();
               openModal('pwa-install-modal');
