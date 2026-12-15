@@ -14,9 +14,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="أثَر | ATHAR" />
-  <link id="pwa-icon-svg" rel="icon" type="image/svg+xml" href="" />
-  <link id="pwa-apple-icon" rel="apple-touch-icon" href="" />
-  <link id="pwa-manifest-link" rel="manifest" href="" />
+  <link id="pwa-icon-svg" rel="icon" type="image/svg+xml" href="data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2306090c'/%3E%3Crect x='6' y='6' width='52' height='52' rx='10' fill='none' stroke='%23d4a359' stroke-opacity='0.6' stroke-width='2'/%3E%3Ctext x='32' y='40' text-anchor='middle' fill='%23d4a359' font-family='Georgia,serif' font-size='22' font-weight='bold'%3E%D8%A3%D8%AB%D9%8E%D8%B1%3C/text%3E%3C/svg%3E" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" />
 
   <!-- OpenGraph Social Metadata -->
   <meta property="og:type" content="website" />
@@ -33,9 +32,21 @@
   <meta name="twitter:description" content="دار أثَر | ATHAR للعطور والعود الفاخر. صمّم عطرك الخاص بنقش الاسم أو اختر من تشكيلتنا الملكية التي تُصاغ عند الطلب." />
   <meta name="twitter:image" content="/src/assets/images/hero_royal_oud_1796944648436.jpg" />
 
-  <link id="canonical-link" rel="canonical" href="" />
+  <link id="canonical-link" rel="canonical" />
   <script>
     (function () {
+      window.__atharDeferredPrompt = null;
+      window.__atharAppInstalled = false;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__atharDeferredPrompt = e;
+        try { window.dispatchEvent(new CustomEvent('athar:installpromptready')); } catch (err) {}
+      });
+      window.addEventListener('appinstalled', function () {
+        window.__atharAppInstalled = true;
+        window.__atharDeferredPrompt = null;
+        try { window.dispatchEvent(new CustomEvent('athar:appinstalled')); } catch (err) {}
+      });
       try {
         var canonical = document.getElementById('canonical-link');
         var url = window.location.origin + window.location.pathname;
@@ -7504,86 +7515,86 @@
 
       function initPwaFeature() {
         var svgIconUri = createAtharBrandSvgUri();
-        var png180 = renderBrandIconPng(180, false) || svgIconUri;
-        var png192 = renderBrandIconPng(192, false) || svgIconUri;
-        var png512 = renderBrandIconPng(512, false) || svgIconUri;
-        var pngMaskable512 = renderBrandIconPng(512, true) || svgIconUri;
+        var png180 = renderBrandIconPng(180, false);
+        var png192 = renderBrandIconPng(192, false);
+        var png512 = renderBrandIconPng(512, false);
+        var pngMaskable512 = renderBrandIconPng(512, true);
+        var isHttpOrigin = location.protocol === 'http:' || location.protocol === 'https:';
 
         var svgLink = document.getElementById('pwa-icon-svg');
         if (svgLink) svgLink.setAttribute('href', svgIconUri);
 
         var appleLink = document.getElementById('pwa-apple-icon');
-        if (appleLink) appleLink.setAttribute('href', png180);
+        if (appleLink && png180) appleLink.setAttribute('href', png180);
 
         var modalIcon = document.getElementById('pwa-modal-icon');
-        if (modalIcon) modalIcon.setAttribute('src', png192);
+        if (modalIcon) modalIcon.setAttribute('src', png192 || svgIconUri);
 
         try {
+          var appUrl = isHttpOrigin ? (location.origin + location.pathname) : './';
+          var scopeUrl = isHttpOrigin ? (location.origin + location.pathname.replace(/[^/]*$/, '')) : './';
+          var manifestIcons = [];
+          if (png192) manifestIcons.push({ src: png192, sizes: '192x192', type: 'image/png', purpose: 'any' });
+          if (png512) manifestIcons.push({ src: png512, sizes: '512x512', type: 'image/png', purpose: 'any' });
+          if (pngMaskable512) manifestIcons.push({ src: pngMaskable512, sizes: '512x512', type: 'image/png', purpose: 'maskable' });
+          if (svgIconUri) manifestIcons.push({ src: svgIconUri, sizes: 'any', type: 'image/svg+xml', purpose: 'any' });
+
           var manifestPayload = {
-            id: './',
+            id: appUrl,
             name: 'أثَر | ATHAR',
             short_name: 'أثَر',
             description: 'دار أثَر | ATHAR لصياغة العطور والعود الفاخرة عند الطلب',
-            start_url: '.',
-            scope: '.',
+            start_url: appUrl,
+            scope: scopeUrl,
             display: 'standalone',
+            display_override: ['standalone', 'minimal-ui'],
+            orientation: 'portrait',
             dir: 'rtl',
             lang: 'ar',
             theme_color: '#06090c',
             background_color: '#06090c',
-            icons: [
-              { src: svgIconUri, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-              { src: svgIconUri, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' },
-              { src: png192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-              { src: png512, sizes: '512x512', type: 'image/png', purpose: 'any' },
-              { src: pngMaskable512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-            ]
+            icons: manifestIcons
           };
-          var manifestDataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestPayload));
+          var manifestDataUri = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestPayload));
           var manifestLink = document.getElementById('pwa-manifest-link');
-          if (manifestLink) manifestLink.setAttribute('href', manifestDataUri);
+          if (!manifestLink) {
+            manifestLink = document.createElement('link');
+            manifestLink.id = 'pwa-manifest-link';
+            manifestLink.rel = 'manifest';
+            document.head.appendChild(manifestLink);
+          }
+          manifestLink.setAttribute('href', manifestDataUri);
         } catch (e) {}
 
-        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        if ('serviceWorker' in navigator && isHttpOrigin && location.hostname) {
           try {
-            var swCode = [
-              "var CACHE_NAME = 'athar-pwa-v1';",
-              "self.addEventListener('install', function (event) {",
-              "  self.skipWaiting();",
-              "  event.waitUntil(caches.open(CACHE_NAME).then(function (cache) {",
-              "    return cache.addAll(['./']).catch(function () {});",
-              "  }));",
-              "});",
-              "self.addEventListener('activate', function (event) {",
-              "  event.waitUntil(caches.keys().then(function (keys) {",
-              "    return Promise.all(keys.filter(function (k) { return k !== CACHE_NAME; }).map(function (k) { return caches.delete(k); }));",
-              "  }).then(function () { return self.clients.claim(); }));",
-              "});",
-              "self.addEventListener('fetch', function (event) {",
-              "  if (event.request.method !== 'GET') return;",
-              "  event.respondWith(fetch(event.request).then(function (res) {",
-              "    if (res && res.status === 200 && res.type === 'basic') {",
-              "      var copy = res.clone();",
-              "      caches.open(CACHE_NAME).then(function (cache) { cache.put(event.request, copy); });",
-              "    }",
-              "    return res;",
-              "  }).catch(function () {",
-              "    return caches.match(event.request).then(function (cached) { return cached || caches.match('./'); });",
-              "  }));",
-              "});"
-            ].join('\n');
-            var swBlob = new Blob([swCode], { type: 'application/javascript' });
-            var swBlobUrl = URL.createObjectURL(swBlob);
-            navigator.serviceWorker.register(swBlobUrl).catch(function () {});
+            fetch('./sw.js', { method: 'HEAD', cache: 'no-store' })
+              .then(function (res) {
+                var ctype = (res.headers.get('content-type') || '').toLowerCase();
+                if (res.ok && (ctype.indexOf('javascript') !== -1 || ctype.indexOf('ecmascript') !== -1)) {
+                  return navigator.serviceWorker.register('./sw.js', { scope: './' });
+                }
+              })
+              .catch(function () {});
           } catch (e) {}
         }
 
-        var deferredInstallPrompt = null;
-        var isInstalled =
-          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
-          window.navigator.standalone === true;
+        var deferredInstallPrompt = window.__atharDeferredPrompt || null;
+        function checkStandaloneMode() {
+          return Boolean(
+            window.__atharAppInstalled ||
+            (window.matchMedia && (
+              window.matchMedia('(display-mode: standalone)').matches ||
+              window.matchMedia('(display-mode: minimal-ui)').matches ||
+              window.matchMedia('(display-mode: fullscreen)').matches
+            )) ||
+            window.navigator.standalone === true
+          );
+        }
+        var isInstalled = checkStandaloneMode();
 
         function updateInstallButtonsState() {
+          isInstalled = checkStandaloneMode();
           document.querySelectorAll('.js-pwa-install-btn').forEach(function (btn) {
             if (isInstalled) {
               btn.classList.add('is-hidden');
@@ -7613,9 +7624,9 @@
               '<p style="font-size:0.92rem;color:var(--text-secondary);margin-bottom:12px;">يمكنك تثبيت تطبيق <strong>أثَر | <bdi dir="ltr">ATHAR</bdi></strong> للوصول السريع كتطبيق مستقل على جهازك:</p>' +
               '<div class="pwa-step-list">' +
                 '<div class="pwa-step-item"><span class="pwa-step-num">1</span><span>في متصفح <strong>Safari (iOS)</strong>: اضغط على زر المشاركة ثم اختر إضافة إلى الشاشة الرئيسية.</span></div>' +
-                '<div class="pwa-step-item"><span class="pwa-step-num">2</span><span>في متصفح <strong>Chrome / Edge</strong>: افتح قائمة المتصفح <strong dir="ltr">(⋮)</strong> ثم اختر <strong>«تثبيت التطبيق»</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong>.</span></div>' +
+                '<div class="pwa-step-item"><span class="pwa-step-num">2</span><span>في متصفح <strong>Chrome / Edge</strong>: اضغط على أيقونة التثبيت في شريط العنوان أو افتح قائمة المتصفح <strong dir="ltr">(⋮)</strong> واختر <strong>«تثبيت التطبيق»</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong>.</span></div>' +
                 (isLocalFile
-                  ? '<div class="pwa-step-item"><span class="pwa-step-num">3</span><span>عند رفع الملف عبر رابط آمن (<bdi dir="ltr">HTTPS</bdi> مثل GitHub Pages) سيعمل زر التثبيت التلقائي بنقرة واحدة مباشرة.</span></div>'
+                  ? '<div class="pwa-step-item"><span class="pwa-step-num">3</span><span>عند فتح المتجر عبر رابط آمن (<bdi dir="ltr">HTTPS</bdi> مثل Vercel) سيعمل التثبيت المباشر بنقرة واحدة تلقائياً.</span></div>'
                   : '') +
               '</div>';
           }
@@ -7624,43 +7635,62 @@
         window.addEventListener('beforeinstallprompt', function (e) {
           e.preventDefault();
           deferredInstallPrompt = e;
+          window.__atharDeferredPrompt = e;
           updateInstallButtonsState();
         });
 
-        window.addEventListener('appinstalled', function () {
+        window.addEventListener('athar:installpromptready', function () {
+          if (window.__atharDeferredPrompt) {
+            deferredInstallPrompt = window.__atharDeferredPrompt;
+            updateInstallButtonsState();
+          }
+        });
+
+        function handleInstalledDone() {
+          window.__atharAppInstalled = true;
           isInstalled = true;
           deferredInstallPrompt = null;
+          window.__atharDeferredPrompt = null;
           updateInstallButtonsState();
           closeAllOverlays();
           showToast('تم تثبيت تطبيق أثَر | ATHAR على جهازك بنجاح');
-        });
+        }
+
+        window.addEventListener('appinstalled', handleInstalledDone);
+        window.addEventListener('athar:appinstalled', handleInstalledDone);
 
         if (window.matchMedia) {
-          var mq = window.matchMedia('(display-mode: standalone)');
-          var onModeChange = function (ev) {
-            if (ev.matches) {
-              isInstalled = true;
-              updateInstallButtonsState();
-            }
-          };
-          if (mq.addEventListener) mq.addEventListener('change', onModeChange);
-          else if (mq.addListener) mq.addListener(onModeChange);
+          ['(display-mode: standalone)', '(display-mode: minimal-ui)', '(display-mode: fullscreen)'].forEach(function (q) {
+            var mq = window.matchMedia(q);
+            var onModeChange = function (ev) {
+              if (ev.matches) {
+                window.__atharAppInstalled = true;
+                updateInstallButtonsState();
+              }
+            };
+            if (mq.addEventListener) mq.addEventListener('change', onModeChange);
+            else if (mq.addListener) mq.addListener(onModeChange);
+          });
         }
 
         document.querySelectorAll('.js-pwa-install-btn').forEach(function (btn) {
           btn.addEventListener('click', function () {
-            if (deferredInstallPrompt && !isInstalled) {
-              var promptEv = deferredInstallPrompt;
+            var activePrompt = deferredInstallPrompt || window.__atharDeferredPrompt;
+            if (activePrompt && !checkStandaloneMode()) {
               deferredInstallPrompt = null;
+              window.__atharDeferredPrompt = null;
               try {
-                promptEv.prompt().then(function () {
-                  return promptEv.userChoice;
+                Promise.resolve(activePrompt.prompt()).then(function () {
+                  return activePrompt.userChoice;
                 }).then(function (choice) {
                   if (choice && choice.outcome === 'accepted') {
-                    isInstalled = true;
+                    window.__atharAppInstalled = true;
                     updateInstallButtonsState();
                     closeAllOverlays();
                     showToast('جارٍ تثبيت تطبيق أثَر | ATHAR على جهازك...');
+                  } else {
+                    updateInstallButtonsState();
+                    showToast('يمكنك تثبيت التطبيق في أي وقت من قائمة المتصفح');
                   }
                 }).catch(function () {
                   renderInstallGuideContent();
